@@ -1,0 +1,35 @@
+{
+  "name": "habitloop",
+  "version": "0.1.0",
+  "description": "Local-first habit tracker CLI - an open-source replacement for Streaks and Habitica's paid tiers.",
+  "type": "module",
+  "bin": {
+    "habitloop": "src/cli.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/cli.ts",
+    "test": "node --test",
+    "test:watch": "node --test --watch"
+  },
+  "keywords": [
+    "habits",
+    "habit-tracker",
+    "streaks",
+    "habitica",
+    "cli",
+    "local-first",
+    "productivity"
+  ],
+  "license": "MIT",
+  "author": "Shivang Jindal",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shivang-jindal/habitloop.git"
+  }
+}
