@@ -171,9 +171,9 @@ Honest boundaries, so nothing surprises you later:
 - **No sync between devices.** Put `HABITLOOP_HOME` in a synced folder if you
   want, but two machines writing at once will lose one side's update (the file
   is last-write-wins).
-- **No editing.** Habit name, schedule and target cannot be changed after
-  creation - remove and re-add, or edit `habits.json` by hand while no command
-  is running.
+- **Editing is limited to `edit`.** Name, schedule and target can be changed;
+  past days keep the target they were recorded against, and the id never
+  changes.
 - **No RPG layer.** No pets, parties or quests - the Habitica features this
   replaces are the tracking ones.
 - **No streak freezes or vacation mode.** If you skip a scheduled day, the
