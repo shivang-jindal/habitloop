@@ -45,7 +45,10 @@ export function parseArgs(argv: string[], spec: FlagSpec = {}): ParsedArgs {
       }
 
       const raw = inline ?? argv[index + 1];
-      if (raw === undefined) throw new UsageError(`--${name} needs a value`);
+      // A following option is a forgotten value, not a value.
+      if (raw === undefined || (inline === undefined && raw.startsWith("--"))) {
+        throw new UsageError(`--${name} needs a value`);
+      }
       if (inline === undefined) index += 1;
 
       if (type === "number") {
