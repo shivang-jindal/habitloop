@@ -1,14 +1,29 @@
 import type { Database, Entry, Habit, Schedule } from "./types.ts";
 import { AmbiguousError, NotFoundError, UsageError } from "./errors.ts";
 import { isValidDateKey, localDateKey } from "./dates.ts";
-import { isScheduled } from "./schedule.ts";
+import { formatSchedule, isScheduled } from "./schedule.ts";
 
 export const MAX_NAME_LENGTH = 80;
 
 function createId(db: Database): string {
-  const id = `h${db.nextId}`;
+  const taken = new Set(db.habits.map((habit) => habit.id));
+  let id = `h${db.nextId}`;
+  while (taken.has(id)) {
+    db.nextId += 1;
+    id = `h${db.nextId}`;
+  }
   db.nextId += 1;
   return id;
+}
+
+/** Trim, collapse inner whitespace and enforce the name rules. */
+function normalizeName(raw: string): string {
+  const name = raw.trim().replace(/\s+/g, " ");
+  if (name === "") throw new UsageError("habit name cannot be empty");
+  if (name.length > MAX_NAME_LENGTH) {
+    throw new UsageError(`habit name is too long (${name.length} > ${MAX_NAME_LENGTH} characters)`);
+  }
+  return name;
 }
 
 export interface AddHabitOptions {
@@ -20,11 +35,7 @@ export interface AddHabitOptions {
 
 /** Create a habit. Names are unique (case-insensitive) so references stay unambiguous. */
 export function addHabit(db: Database, options: AddHabitOptions): Habit {
-  const name = options.name.trim().replace(/\s+/g, " ");
-  if (name === "") throw new UsageError("habit name cannot be empty");
-  if (name.length > MAX_NAME_LENGTH) {
-    throw new UsageError(`habit name is too long (${name.length} > ${MAX_NAME_LENGTH} characters)`);
-  }
+  const name = normalizeName(options.name);
   if (!Number.isInteger(options.target) || options.target < 1) {
     throw new UsageError("target must be a positive integer");
   }
@@ -143,6 +154,59 @@ export function removeHabit(db: Database, ref: string): Habit {
   const habit = resolveHabit(db, ref);
   db.habits = db.habits.filter((candidate) => candidate.id !== habit.id);
   return habit;
+}
+
+export interface EditHabitOptions {
+  name?: string;
+  schedule?: Schedule;
+  target?: number;
+}
+
+export interface EditHabitResult {
+  habit: Habit;
+  /** Which fields actually changed: name, schedule, target. */
+  changed: string[];
+}
+
+/**
+ * Change a habit's name, schedule or target in place. The id and every
+ * recorded day stay as they are - entries keep the target they were recorded
+ * against, so history is never rewritten.
+ */
+export function editHabit(db: Database, ref: string, changes: EditHabitOptions): EditHabitResult {
+  const habit = resolveHabit(db, ref);
+  const changed: string[] = [];
+
+  if (changes.name !== undefined) {
+    const name = normalizeName(changes.name);
+    const clash = db.habits.find(
+      (candidate) => candidate.id !== habit.id && candidate.name.toLowerCase() === name.toLowerCase(),
+    );
+    if (clash) throw new UsageError(`a habit named "${clash.name}" already exists (${clash.id})`);
+    if (name !== habit.name) {
+      habit.name = name;
+      changed.push("name");
+    }
+  }
+
+  if (changes.schedule !== undefined) {
+    if (formatSchedule(changes.schedule) !== formatSchedule(habit.schedule)) {
+      habit.schedule = changes.schedule;
+      changed.push("schedule");
+    }
+  }
+
+  if (changes.target !== undefined) {
+    if (!Number.isInteger(changes.target) || changes.target < 1) {
+      throw new UsageError("target must be a positive integer");
+    }
+    if (changes.target !== habit.target) {
+      habit.target = changes.target;
+      changed.push("target");
+    }
+  }
+
+  return { habit, changed };
 }
 
 /** Habits due on a date, in id order. */

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AmbiguousError, NotFoundError, UsageError } from "../src/errors.ts";
-import { addHabit, habitsDueOn, recordDone, recordUndo, removeHabit, resolveHabit } from "../src/habits.ts";
+import { addHabit, editHabit, habitsDueOn, recordDone, recordUndo, removeHabit, resolveHabit } from "../src/habits.ts";
 import { fixedClock } from "../src/clock.ts";
 import { makeDatabase, makeHabit } from "./helpers.ts";
 
@@ -44,6 +44,36 @@ test("addHabit rejects duplicate names case-insensitively", () => {
 test("addHabit rejects a non-positive or fractional target", () => {
   assert.throws(() => addHabit(makeDatabase(), { name: "A", schedule: { kind: "daily" }, target: 0, now: NOW }), /positive integer/);
   assert.throws(() => addHabit(makeDatabase(), { name: "B", schedule: { kind: "daily" }, target: 1.5, now: NOW }), /positive integer/);
+});
+
+test("addHabit never reuses an existing id even when nextId is stale", () => {
+  const db = makeDatabase([makeHabit({ id: "h1", name: "First" })]);
+  db.nextId = 1;
+  const added = addHabit(db, { name: "Second", schedule: { kind: "daily" }, target: 1, now: NOW });
+  assert.equal(added.id, "h2");
+  assert.equal(new Set(db.habits.map((habit) => habit.id)).size, 2);
+});
+
+test("editHabit renames, reschedules and retargets in place", () => {
+  const db = makeDatabase([makeHabit({ id: "h1", name: "Read", target: 1 })]);
+  const result = editHabit(db, "Read", { name: "Read books", schedule: { kind: "weekly", days: [1, 3] }, target: 20 });
+  assert.deepEqual(result.changed, ["name", "schedule", "target"]);
+  assert.equal(db.habits[0]?.name, "Read books");
+  assert.deepEqual(db.habits[0]?.schedule, { kind: "weekly", days: [1, 3] });
+  assert.equal(db.habits[0]?.target, 20);
+  // The id and its entries are untouched.
+  assert.equal(db.habits[0]?.id, "h1");
+});
+
+test("editHabit rejects a name that is already taken", () => {
+  const db = makeDatabase([makeHabit({ id: "h1", name: "Read" }), makeHabit({ id: "h2", name: "Water" })]);
+  assert.throws(() => editHabit(db, "h1", { name: "water" }), /already exists \(h2\)/);
+});
+
+test("editHabit rejects an empty name and a bad target", () => {
+  const db = makeDatabase([makeHabit({ id: "h1", name: "Read" })]);
+  assert.throws(() => editHabit(db, "h1", { name: "  " }), /cannot be empty/);
+  assert.throws(() => editHabit(db, "h1", { target: 0 }), /positive integer/);
 });
 
 test("resolveHabit matches id, bare number, name and prefix", () => {

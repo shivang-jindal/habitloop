@@ -141,6 +141,13 @@ test("duplicate habit ids are rejected", () => {
   });
 });
 
+test("a stale nextId is raised past the existing ids on load", () => {
+  withHome((home, path) => {
+    writeFileSync(path, JSON.stringify({ schemaVersion: 1, nextId: 1, habits: [makeHabit({ id: "h5" })] }), "utf8");
+    assert.equal(loadDatabase(home).db.nextId, 6);
+  });
+});
+
 test("defaultHome follows the platform", () => {
   assert.equal(
     defaultHome({ APPDATA: "C:\\Users\\me\\AppData\\Roaming" }, "win32", "C:\\Users\\me"),

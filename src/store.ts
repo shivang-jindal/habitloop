@@ -164,7 +164,14 @@ function validateDatabase(raw: unknown, path: string): Database {
     if (ids.has(habit.id)) throw corrupt(path, `duplicate habit id "${habit.id}"`);
     ids.add(habit.id);
   }
-  const nextId = typeof raw.nextId === "number" && Number.isInteger(raw.nextId) && raw.nextId > 0 ? raw.nextId : 1;
+  const nextIdRaw = typeof raw.nextId === "number" && Number.isInteger(raw.nextId) && raw.nextId > 0 ? raw.nextId : 1;
+  // A hand-edited or stale nextId must never hand out an id that already exists.
+  let maxId = 0;
+  for (const habit of habits) {
+    const match = /^h(\d+)$/.exec(habit.id);
+    if (match) maxId = Math.max(maxId, Number(match[1]));
+  }
+  const nextId = Math.max(nextIdRaw, maxId + 1);
   return { schemaVersion: SCHEMA_VERSION, nextId, habits };
 }
 
