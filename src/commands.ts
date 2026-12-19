@@ -1,7 +1,7 @@
 import { flagBoolean, flagNumber, flagString, parseArgs } from "./args.ts";
 import { clockFromEnv, type Clock } from "./clock.ts";
 import { isValidMonth, localDateKey, monthOf, resolveDateInput, todayKey } from "./dates.ts";
-import { addHabit, recordDone, recordUndo, removeHabit, resolveHabit } from "./habits.ts";
+import { addHabit, editHabit, recordDone, recordUndo, removeHabit, resolveHabit } from "./habits.ts";
 import { formatSchedule, isScheduled, parseSchedule } from "./schedule.ts";
 import { loadDatabase, resolveHome, saveDatabase } from "./store.ts";
 import {
@@ -41,6 +41,11 @@ Commands:
   add <name>         Create a habit
     --schedule <s>     daily | weekdays | weekly:mon,wed   (default: daily)
     --target <n>       units needed per day to count as done (default: 1)
+
+  edit <id|name>     Change a habit (id and recorded days stay)
+    --name <name>      new name
+    --schedule <s>     new schedule
+    --target <n>       new daily target
 
   done [id|name]     Mark a habit done for a day
     --at <date>        YYYY-MM-DD, "today" or "yesterday" (default: today)
@@ -131,6 +136,8 @@ function run(argv: string[], io: CliIO): number {
   switch (command) {
     case "add":
       return cmdAdd(rest, ctx);
+    case "edit":
+      return cmdEdit(rest, ctx);
     case "done":
       return cmdDone(rest, ctx);
     case "undo":
@@ -201,6 +208,31 @@ function cmdAdd(args: string[], ctx: CommandContext): number {
   const habit = addHabit(db, { name, schedule, target, now: ctx.clock.now() });
   save(ctx.home, db);
   ctx.io.out(`Added ${habit.id}: ${habit.name} (${formatSchedule(habit.schedule)}, target ${habit.target})`);
+  return 0;
+}
+
+function cmdEdit(args: string[], ctx: CommandContext): number {
+  const parsed = parseArgs(args, { name: "string", schedule: "string", target: "number" });
+  const ref = parsed.positional.join(" ").trim();
+  if (ref === "") throw new UsageError("missing habit id or name, e.g. habitloop edit h1 --target 8");
+  const name = flagString(parsed, "name");
+  const scheduleText = flagString(parsed, "schedule");
+  const target = flagNumber(parsed, "target");
+  if (name === undefined && scheduleText === undefined && target === undefined) {
+    throw new UsageError("nothing to change: pass --name, --schedule and/or --target");
+  }
+  const db = load(ctx.home);
+  const { habit, changed } = editHabit(db, ref, {
+    name,
+    schedule: scheduleText === undefined ? undefined : usage(() => parseSchedule(scheduleText)),
+    target,
+  });
+  if (changed.length > 0) save(ctx.home, db);
+  ctx.io.out(
+    changed.length === 0
+      ? `No change to ${habit.id}: ${habit.name} (${formatSchedule(habit.schedule)}, target ${habit.target})`
+      : `Updated ${habit.id}: ${habit.name} (${formatSchedule(habit.schedule)}, target ${habit.target}) - changed ${changed.join(", ")}`,
+  );
   return 0;
 }
 

@@ -59,6 +59,18 @@ test("add rejects duplicate names with exit 2", () =>
     assert.match(result.stderr, /already exists/);
   }));
 
+test("edit changes name, schedule and target without touching the id", () =>
+  withHome((home) => {
+    runCli(["add", "Read"], { home });
+    runCli(["done", "Read"], { home });
+    const result = runCli(["edit", "Read", "--name", "Read books", "--schedule", "weekly:mon,wed", "--target", "20"], { home });
+    assert.equal(result.code, 0);
+    assert.match(result.stdout, /Updated h1: Read books \(weekly:mon,wed, target 20\) - changed name, schedule, target/);
+    const stats = runCli(["stats", "Read books"], { home });
+    assert.match(stats.stdout, /Read books \(h1\)/);
+    assert.match(stats.stdout, /schedule {9}weekly:mon,wed/);
+  }));
+
 test("done accumulates --count and completes at the target", () =>
   withHome((home) => {
     runCli(["add", "Water", "--target", "3"], { home });

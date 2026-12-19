@@ -38,6 +38,7 @@ habitloop list
 | Command | What it does |
 | --- | --- |
 | `add <name>` | Create a habit. `--schedule daily\|weekdays\|weekly:mon,wed`, `--target n` |
+| `edit <id\|name>` | Change a habit's `--name`, `--schedule` or `--target`. The id and recorded days stay |
 | `done [id\|name]` | Mark done. `--at <date>` backfills, `--count n` adds toward the target |
 | `undo [id\|name]` | Clear a day, or `--count n` subtract units. `--at <date>` picks the day |
 | `list` | Today's habits with checkboxes, progress bars and streaks |
