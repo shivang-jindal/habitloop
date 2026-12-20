@@ -1,5 +1,6 @@
 import { flagBoolean, flagNumber, flagString, parseArgs } from "./args.ts";
 import { clockFromEnv, type Clock } from "./clock.ts";
+import { completionScript } from "./completions.ts";
 import { isValidMonth, localDateKey, monthOf, resolveDateInput, todayKey } from "./dates.ts";
 import { addHabit, editHabit, recordDone, recordUndo, removeHabit, resolveHabit } from "./habits.ts";
 import { formatSchedule, isScheduled, parseSchedule } from "./schedule.ts";
@@ -67,6 +68,9 @@ Commands:
   export             Dump all data
     --json             JSON (default)
     --csv              CSV, one row per recorded day
+
+  completions <bash|zsh|fish|powershell>
+                     Print a shell completion script
 
   -h, --help         Show this help
   -v, --version      Show the version
@@ -154,6 +158,14 @@ function run(argv: string[], io: CliIO): number {
       return cmdRm(rest, ctx);
     case "export":
       return cmdExport(rest, ctx);
+    case "completions": {
+      const parsed = parseArgs(rest);
+      const [shell, extra] = parsed.positional;
+      if (shell === undefined) throw new UsageError("usage: habitloop completions <bash|zsh|fish|powershell>");
+      if (extra !== undefined) throw new UsageError(`unexpected argument "${extra}"`);
+      ctx.io.out(completionScript(shell).trimEnd());
+      return 0;
+    }
     default:
       throw new UsageError(`unknown command "${command}"`);
   }

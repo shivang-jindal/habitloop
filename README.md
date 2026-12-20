@@ -47,12 +47,29 @@ habitloop list
 | `history` | Month log. `--month YYYY-MM` (default: current month) |
 | `rm <id\|name>` | Remove a habit. Previews by default; add `--yes` to delete |
 | `export` | Dump everything. `--json` (default) or `--csv` |
+| `completions <shell>` | Print a completion script for bash, zsh, fish or PowerShell |
 
 Habits are addressed by id (`h1` or just `1`) or by name (or a unique name
 prefix). When you leave the habit out of `done`/`undo`, it is inferred only if
 exactly one habit is due (or recorded) that day.
 
 Dates accept `YYYY-MM-DD`, `today` and `yesterday`.
+
+### Shell completions
+
+```sh
+# bash
+habitloop completions bash > ~/.local/share/bash-completion/completions/habitloop
+
+# zsh (a directory on your $fpath)
+habitloop completions zsh > "${fpath[1]}/_habitloop"
+
+# fish
+habitloop completions fish > ~/.config/fish/completions/habitloop.fish
+
+# PowerShell (appended to your profile)
+habitloop completions powershell >> $PROFILE
+```
 
 ## Examples
 
